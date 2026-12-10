@@ -26,7 +26,9 @@ a{color:inherit;text-decoration:none;cursor:pointer}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--line);background:rgba(250,250,248,.85);backdrop-filter:blur(8px)}
 .tagline{font-family:'Lexend Deca',sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
 @media(max-width:700px){
-  header a.logo{font-size:23px!important}
+  header{padding-left:16px!important;padding-right:16px!important;gap:12px}
+  header a.logo{font-size:18px!important}
+  header .tagline{font-size:9px!important;letter-spacing:.05em!important;text-align:right;line-height:1.35;max-width:88px;flex-shrink:0}
   .pill{font-size:12px!important;padding:6px 12px!important}
 }
 nav{display:flex;align-items:center;gap:16px;font-size:13.5px;color:var(--soft)}
@@ -90,15 +92,25 @@ nav{display:flex;align-items:center;gap:16px;font-size:13.5px;color:var(--soft)}
 .back:hover{color:var(--ink)}
 .backbtn{display:inline-flex;align-items:center;gap:5px;margin-top:24px;border:1px solid var(--lineS);background:var(--raised);color:var(--ink);font:inherit;font-size:13px;font-weight:500;padding:8px 15px;border-radius:999px;cursor:pointer;transition:border-color .15s,background .15s}
 .backbtn:hover{border-color:var(--ink);background:var(--paper)}
+.pagehead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}
+.pagehead .backbtn{margin-top:0;flex-shrink:0;margin-left:auto}
+.pagehead .dtitle{margin:0;min-width:0}
 .dtitle{font-family:'Lexend Deca',sans-serif;font-weight:600;font-size:34px;letter-spacing:-.01em;margin:14px 0 6px}
 .dsub{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--soft)}
 .dsub a{color:var(--ink)}.dsub a:hover{color:var(--accentText)}
-.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .btn{border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .btn-primary{background:var(--ink);color:var(--paper);border:none}
 .btn-primary.on{background:var(--amber);color:var(--ink)}
 .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--lineS)}
 .btn-ghost.on{border-color:var(--ink)}
+.cinfo{margin:24px 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:880px}
+.cinfo>div{background:var(--paper);padding:14px 16px;min-width:0}
+.cinfo .k{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft)}
+.cinfo .v{margin-top:6px;font-size:14px;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+.cinfo .v a{color:var(--accentText);font-weight:600;cursor:pointer}
+.cinfo .sw{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.cinfo .sw i{width:22px;height:22px;border-radius:999px;border:1px solid var(--lineS);display:block}
 .note{margin:24px 0 8px;max-width:720px}
 .note .lead{display:block;font-family:'Lexend Deca',sans-serif;font-weight:700;font-size:18px;color:var(--ink);letter-spacing:-.015em;margin-bottom:5px}
 .note .body{font-size:13.5px;line-height:1.65;color:var(--soft)}
@@ -914,6 +926,7 @@ function Header(){
   return (
     <header>
       <a className="wm logo" style={{fontSize:22}} onClick={()=>window.location.reload()}>SSSSOURCED</a>
+      <div className="tagline">Source. Curate. Generate.</div>
     </header>
   );
 }
@@ -1136,6 +1149,31 @@ function Tile({it}){
   return it.sourceUrl? <a href={it.sourceUrl} target="_blank" rel="noopener noreferrer" title={it.alt}>{tile}</a> : <div>{tile}</div>;
 }
 
+function CollectionInfo({c}){
+  const [pal,setPal]=useState([]);
+  useEffect(()=>{ let on=true; setPal([]);
+    Promise.all(c.items.slice(0,10).map(it=>analyzeImage(it.src).catch(()=>null))).then(r=>{
+      if(!on) return; const seen=new Set(), out=[];
+      for(const a of r){ if(a&&a.hex&&!seen.has(a.hex)){ seen.add(a.hex); out.push(a.hex); } }
+      setPal(out.slice(0,6)); });
+    return ()=>{on=false;}; },[c.id]);
+  const years=c.items.flatMap(it=>(String(it.date||"").match(/\b(1[0-9]{3}|20[0-2][0-9])\b/g)||[]).map(Number));
+  const era=years.length?(Math.min(...years)===Math.max(...years)?String(years[0]):Math.min(...years)+"–"+Math.max(...years)):null;
+  const counts=new Map();
+  c.items.forEach(it=>{ const m=(it.medium||"").trim().toLowerCase(); if(m) counts.set(m,(counts.get(m)||0)+1); });
+  const media=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([m])=>m.length>34?m.slice(0,32)+"…":m);
+  const makers=new Set(c.items.map(it=>it.by).filter(Boolean)).size;
+  const n=c.items.length, total=c.n&&c.n>n?c.n:n;
+  return (
+    <div className="cinfo">
+      <div><div className="k">Pieces</div><div className="v">{total}{total>n?" ("+n+" shown)":""}</div></div>
+      <div><div className="k">Curated by</div><div className="v"><a onClick={()=>go(linkCur(c.curatorId))}>{c.curatorName||("@"+c.curator)}</a>{makers>1&&<span style={{color:"var(--soft)",fontWeight:400}}> · {makers} contributors</span>}</div></div>
+      {era&&<div><div className="k">Era</div><div className="v">{era}</div></div>}
+      {media.length>0&&<div><div className="k">Medium</div><div className="v">{media.join(", ")}</div></div>}
+      {pal.length>0&&<div><div className="k">Palette</div><div className="sw">{pal.map(h=><i key={h} style={{background:h}} title={h}/>)}</div></div>}
+    </div>);
+}
+
 function CollectionDetail({id}){
   const [st,setSt]=useState({loading:true,error:false,col:null,related:[]});
   const [relRanked,setRelRanked]=useState([]);
@@ -1153,22 +1191,18 @@ function CollectionDetail({id}){
       if(base&&scored.some(s=>s.vscore!=null)) scored.sort((x,y)=>(y.vscore||0)-(x.vscore||0));
       if(on)setRelRanked(scored); })();
     return()=>{on=false;}; },[st.col,st.related]);
-  if(st.loading) return(<div className="shell"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button>
+  if(st.loading) return(<div className="shell"><div className="pagehead"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button></div>
     <div className="skel" style={{height:36,width:280,marginTop:16}}/>
     <div className="dgrid">{Array.from({length:8}).map((_,i)=><div key={i} className="skel" style={{height:208}}/>)}</div></div>);
-  if(st.error||!st.col) return(<div className="shell"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button><ErrorState onRetry={()=>setNonce(n=>n+1)}/></div>);
+  if(st.error||!st.col) return(<div className="shell"><div className="pagehead"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button></div><ErrorState onRetry={()=>setNonce(n=>n+1)}/></div>);
   const c=st.col;
   return (
     <div className="shell">
-      <button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button>
-      <h1 className="dtitle">{displayTitle(c)}</h1>
+      <div className="pagehead"><h1 className="dtitle">{displayTitle(c)}</h1><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button></div>
       <div className="actions">
         <button className="btn btn-ghost" onClick={()=>selectMany(c.items)}>Select all for prompt</button>
       </div>
-      <div className="note">
-        <span className="lead">Curate, then conjure.</span>
-        <span className="body">Add the pieces that move you with <b>+</b>, then turn the set into a prompt. Every save stays credited to <a onClick={()=>go(linkCur(c.curatorId))}>@{c.curator}</a> — when their taste travels, they earn.</span>
-      </div>
+      <CollectionInfo c={c}/>
       <div className="dgrid">{c.items.map(it=><Tile key={it.id} it={it}/>)}</div>
       {relRanked.length>0&&(<div>
         <div className="label" style={{marginTop:48}}><div className="l">More like this</div>
@@ -1190,14 +1224,13 @@ function CuratorProfile({handle}){
     getCurator(handle).then(r=>on&&setSt({loading:false,error:false,curator:r.curator,cols:r.collections}))
       .catch(()=>on&&setSt({loading:false,error:true,curator:null,cols:[]}));
     return()=>{on=false;};},[handle,nonce]);
-  if(st.loading) return(<div className="shell"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button>
+  if(st.loading) return(<div className="shell"><div className="pagehead"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button></div>
     <div className="skel" style={{height:56,width:56,borderRadius:999,marginTop:20}}/><div className="skel" style={{height:96,marginTop:24,borderRadius:12}}/></div>);
-  if(st.error||!st.curator) return(<div className="shell"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button><ErrorState onRetry={()=>setNonce(n=>n+1)}/></div>);
+  if(st.error||!st.curator) return(<div className="shell"><div className="pagehead"><button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button></div><ErrorState onRetry={()=>setNonce(n=>n+1)}/></div>);
   const cur=st.curator,cols=st.cols,totalEl=cols.reduce((s,c)=>s+(c.n||0),0);
   return (
     <div className="shell">
-      <button className="backbtn" onClick={()=>go("#/explore")}>← Go back</button>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:24,marginTop:20,flexWrap:"wrap"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:24,marginTop:24,flexWrap:"wrap"}}>
         <div style={{maxWidth:460}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
             {cur.avatar?<img className="avatar" src={cur.avatar} alt={cur.name}/>:<div className="avatar">{(cur.name||"?").charAt(0)}</div>}
@@ -1205,7 +1238,10 @@ function CuratorProfile({handle}){
           </div>
           {cur.bio&&<p style={{fontSize:14,lineHeight:1.6,marginTop:16}}>{cur.bio}</p>}
         </div>
-        <button className={"btn btn-primary"+(following?" on":"")} onClick={()=>setFollowing(s=>!s)} style={{padding:"8px 20px"}}>{following?"Following":"Follow"}</button>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginLeft:"auto"}}>
+          <button className={"btn btn-primary"+(following?" on":"")} onClick={()=>setFollowing(s=>!s)} style={{padding:"8px 20px"}}>{following?"Following":"Follow"}</button>
+          <button className="backbtn" style={{marginTop:0}} onClick={()=>go("#/explore")}>← Go back</button>
+        </div>
       </div>
       <div className="standing">
         <div className="row"><span className="tiny" style={{textTransform:"uppercase",letterSpacing:".04em"}}>Curator standing</span></div>
@@ -1355,8 +1391,7 @@ function App(){
       <Header/>
       {page}
       {!hideFooter&&<div className="shell"><div className="footer">
-        <span className="wm logo" style={{fontSize:20}}>SSSSOURCED</span>
-        <div className="tagline">Source. Curate. Generate.</div></div></div>}
+        <span className="wm logo" style={{fontSize:20}}>SSSSOURCED</span></div></div>}
       {sel.length>0&&(<div className="selbar">
         <span className="c">{sel.length} in collection</span>
         <span className="x" onClick={clear}>clear</span>
