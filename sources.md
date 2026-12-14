@@ -32,7 +32,20 @@ live in the `PROVIDERS` map and `PROV_ORDER` array inside `sourced-prototype.htm
 - **Image field:** IIIF `artic.edu/iiif/2/{image_id}/full/843,/0/default.jpg`
 - **Key:** none · **CORS:** yes · **License:** CC0 / public domain
 
-**Feed order (interleave priority):** `ch`, `va`, `ai`
+### SMK — National Gallery of Denmark  ·  key: `sk`
+- **Base:** `https://api.smk.dk/api/v1`
+- **Provides:** Nordic/Scandinavian art & design history — prints, drawings,
+  Danish Golden Age through postwar Nordic modernism — grouped by maker.
+  Geographically and stylistically distinct from the US-centric AIC/Met, so it
+  widens the daily-rotation pool rather than duplicating it.
+- **Search:** `GET /art/search/?keys={q}&filters=[public_domain:true],[has_image:true]`
+- **Image field:** `image_thumbnail`, or IIIF `image_iiif_id` + `/full/!800,800/0/default.jpg`
+- **Key:** none · **CORS:** believed yes (documented as keyless; **not live-verified**
+  from this environment — see `source-research-log.md`, confirm with a real
+  browser fetch before relying on it) · **License:** public-domain works are
+  Public Domain Mark / CC0 (SMK waives its own rights on reproductions)
+
+**Feed order (interleave priority):** `ch`, `va`, `ai`, `me`, `sk`
 The merged feed is then shuffled and a random results page is requested each
 load, so content stays fresh on reload.
 

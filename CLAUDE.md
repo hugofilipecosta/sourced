@@ -38,7 +38,7 @@ image-generation prompt.
   Channel→Collection, Block/Artwork→Item, User/Artist→Curator. Adding a source =
   one object in `PROVIDERS`.
   - **Keyless, always on:** Are.na (`ch`), Art Institute of Chicago (`ai`),
-    V&A (`va`), Met (`me`).
+    V&A (`va`), Met (`me`), SMK / National Gallery of Denmark (`sk`).
   - **Tumblr (`tb`)** — designer/artist curation via JSONP (bypasses CORS).
     Uses a baked public **Consumer Key** (`TUMBLR_KEY` const). Move to env/proxy
     before shipping a public repo; rotate the secret (never used client-side).
