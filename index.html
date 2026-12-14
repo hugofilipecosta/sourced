@@ -520,9 +520,46 @@ const P_MET = {
   async getCurator(native){const coll=await this.getColl(native);return{curator:{handle:cid(this.key,native),name:coll.curatorName,avatar:null,bio:"",followers:null},collections:coll.items.length?[coll]:[]};},
 };
 
+// SMK (Statens Museum for Kunst / National Gallery of Denmark) — keyless, CORS-enabled.
+// Nordic/Scandinavian art & design history (prints, drawings, Danish Golden Age
+// through postwar modernism) — distinct geographic/stylistic territory from the
+// US-centric AIC/Met, so it widens daily rotation variety rather than duplicating it.
+// NOTE: live CORS + exact JSON field names could not be verified from this sandbox
+// (api.smk.dk is outside this session's network allowlist) — confirm with one real
+// browser fetch before merging; see source-research-log.md.
+const P_SMK = {
+  key:"sk", base:"https://api.smk.dk/api/v1",
+  img(r){ if(r.image_thumbnail) return r.image_thumbnail;
+    if(r.image_iiif_id) return `${r.image_iiif_id}/full/!800,800/0/default.jpg`;
+    return null; },
+  norm(r){const title=(r.titles&&r.titles[0]&&r.titles[0].title)||"Untitled";
+    const prod=(r.production&&r.production[0])||{};
+    const maker=prod.creator||null;
+    const pd=(r.production_date&&r.production_date[0])||{};
+    const ys=((pd.start||pd.period||"")+"").match(/\d{4}/);
+    const yr=ys?parseInt(ys[0],10):0;
+    return{id:r.object_number,src:this.img(r),alt:title,
+      sourceUrl:`https://open.smk.dk/en/artwork/image/${r.object_number}`,by:maker,
+      cidKey:slug(maker||""),medium:(r.object_names&&r.object_names[0]&&r.object_names[0].name)||null,
+      date:pd.period||pd.start||null,_year:yr};},
+  async search(q,limit,page=SESSION_PAGE){
+    const offset=(page-1)*limit;
+    const d=await getJSON(`${this.base}/art/search/?keys=${encodeURIComponent(q)}&filters=[public_domain:true],[has_image:true]&offset=${offset}&rows=${limit}`);
+    return (d.items||[]).map(r=>this.norm(r))
+      .filter(x=>x.src&&x.by&&!(x._year&&x._year<YEAR_FROM)&&!(YEAR_TO&&x._year&&x._year>YEAR_TO));
+  },
+  async list(q,per,page=SESSION_PAGE){const arts=await this.search(q,80,page);
+    return groupByCreator(arts).slice(0,per).map(g=>museumCollFromGroup(this.key,g,q));},
+  async getColl(native){const name=native.replace(/^creator-/,"").replace(/-/g," ");
+    const arts=await this.search(name,40); const g={cidKey:slug(name),name:arts[0]?arts[0].by:name,works:arts};
+    return museumCollFromGroup(this.key,g,g.name);},
+  async getCurator(native){const coll=await this.getColl(native);
+    return{curator:{handle:cid(this.key,native),name:coll.curatorName,avatar:null,bio:"",followers:null},collections:coll.items.length?[coll]:[]};},
+};
+
 // Wikimedia stays defined but is OUT of the default feed (too much random content).
-const PROVIDERS = {ch:P_CHANNELS, tb:P_TUMBLR, ai:P_AIC, va:P_VAM, me:P_MET, un:P_UNSPLASH, px:P_PEXELS, pb:P_PIXABAY, wk:P_WIKI};
-const PROV_ORDER = ["ch","tb","ai","va","me","un","px","pb"];
+const PROVIDERS = {ch:P_CHANNELS, tb:P_TUMBLR, ai:P_AIC, va:P_VAM, me:P_MET, sk:P_SMK, un:P_UNSPLASH, px:P_PEXELS, pb:P_PIXABAY, wk:P_WIKI};
+const PROV_ORDER = ["ch","tb","ai","va","me","sk","un","px","pb"];
 
 /* ---------- unified Sourced API (provider-agnostic) ---------- */
 // Trendy 2026 defaults — drawn from what's actually rising on inspiration
@@ -636,7 +673,7 @@ const FEATURED_SEEDS = ["design","graphic design","poster","typography","editori
 
 // --- ranking layer ---------------------------------------------------------
 // Curated sources rank higher than generic ones.
-const PROV_WEIGHT = {ch:3, tb:3, ai:2, va:2, me:2, un:1, px:1, pb:1, wk:0.4};
+const PROV_WEIGHT = {ch:3, tb:3, ai:2, va:2, me:2, sk:2, un:1, px:1, pb:1, wk:0.4};
 // Light synonym expansion for recall + relevance.
 const SYN = {
   poster:["poster","print","affiche"], typography:["typography","type","lettering","typeface","font"],
